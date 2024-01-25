@@ -7,5 +7,5 @@ services:
       dockerfile: docker/convert/Dockerfile
     image: moorelab/krag-convert:${TAG}
     volumes:
-      - "${PWD}:/data"
-    working_dir: /data
+      - "./:/usr/src/app"
+    working_dir: /usr/src/app
