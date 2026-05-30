@@ -16,6 +16,23 @@ from openai.types.chat.chat_completion import ChatCompletion
 
 from .abstract_language_model import AbstractLanguageModel
 
+# Use the same local embedding model as make_vector.py when EMBEDDING_MODEL is set
+_local_embedding_model = None
+
+def _get_local_embedding_model():
+    global _local_embedding_model
+    if _local_embedding_model is None:
+        try:
+            from sentence_transformer_wrapper import get_embedding_model
+            model_name = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
+            _local_embedding_model = get_embedding_model(model_name)
+        except ImportError:
+            # Fall back to a direct import if wrapper not found
+            from sentence_transformers import SentenceTransformer
+            model_name = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
+            _local_embedding_model = SentenceTransformer(model_name)
+    return _local_embedding_model
+
 
 class ChatGPT(AbstractLanguageModel):
     """
@@ -160,10 +177,17 @@ class ChatGPT(AbstractLanguageModel):
         ]
     
     def get_embedding(self, text_to_embed):
+        # Use local sentence-transformers model if EMBEDDING_MODEL is set,
+        # so query vectors match the 384-dim vectors stored during indexing.
+        if os.getenv("EMBEDDING_MODEL"):
+            model = _get_local_embedding_model()
+            if hasattr(model, 'get_embedding'):
+                return model.get_embedding(text_to_embed)
+            else:
+                return model.encode(text_to_embed).tolist()
 
         response = self.client.embeddings.create(
             model=self.embedding_id,
             input=text_to_embed
         )
-
         return response.data[0].embedding

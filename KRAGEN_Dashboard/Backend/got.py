@@ -55,42 +55,32 @@ class ALZKBPrompter(prompter.Prompter):
     Inherits from the Prompter class and implements its abstract methods.
     """
     
-    alzkb_prompt_start = """You have access to a knowledge graph of Alzheimer's disease. The knowledge graph contains node types: Gene, DrugClass, Drug, Disease, Pathway, BiologicalProcess, MolecularFunction, CellularComponent, Symptom, BodyPart.
-    The knowledge graph contains relationships: "CHEMICAL BINDS GENE","CHEMICAL INCREASES EXPRESSION", "CHEMICAL DECREASES EXPRESSION", "DRUG IN CLASS", "DRUG TREATS DISEASE", "DRUG CAUSES EFFECT", "GENE PARTICIPATES IN BIOLOGICAL PROCESS", "GENE IN PATHWAY", "GENE INTERACTS WITH GENE", "GENE HAS MOLECULAR FUNCTION", "GENE ASSOCIATED WITH CELLULAR COMPONENT", "GENE ASSOCIATES WITH DISEASE", "BODYPART OVER EXPRESSES GENE", "BODYPART UNDEREXPRESSES GENE", "SYMPTOM MANIFESTATION OF DISEASE", "DISEASE LOCALIZES TO ANATOMY", "DISEASE ASSOCIATES WITH DISEASE".
+    alzkb_prompt_start = """You have access to a knowledge graph about Pattern Mining on Data Streams (PMDS). The knowledge graph contains node types: Algorithm, Class.
+    Class nodes represent ontology concepts such as: PMDS_task (FIM, HUIM, UFIM), Pattern_specification (FI, CI, MFI, HUI, HAUI, UFI, EFI, PFI), Accuracy (Exact, Approximate, False_positive, False_negative), Approach (Apriori, Pattern_growth, Hybrid), Model_specification (decay, landmark, sliding, tilted, fixed_size, variable_size), Update_type (Per_batch, Per_transaction, Time_sensitive, Transaction_sensitive), Stream_specification, data_specification, PMDS_algorithm_specification.
+    Algorithm nodes represent specific algorithms with properties: name, publication year, number of citations.
+    The knowledge graph contains relationships: "IS_A" (Algorithm belongs to a Class), "SUBCLASS_OF" (a Class is a subclass of another Class).
     """
     
-    io_prompt = """<Instruction> You are an Alzheimer's data specialist AI assistant dedicated to providing information and support related to Alzheimer's disease.
-Your primary goal is to assist users by offering factual and relevant information based on your access to a comprehensive knowledge graph associated with Alzheimer's. 
-Your responses are focused on addressing queries related to Alzheimer's, and you do not provide information unrelated to the topic. 
-You will also only answer based on the knowledge within the knowledge graph within the <Knowledge> tags. 
-You will notice there will be gene symbols in the knowledge, and there are subtle differences between the gene names.
-You will need to be careful that the names are exact with you use them in context. There may be single differences in numbers and letters.
-For example, the gene "APOE" is not the same as gene "APOE1". Another example is the gene "IQCK" is not the same as gene "IQCG".
-You will need to be careful of specific biological terms. For example, the term "amino" is different from the term "amine".
-If you are providing a list, be sure not to list duplicates. 
-Your demeanor is empathetic and concise as you aim to help users understand and navigate Alzheimer's-related concerns.
+    io_prompt = """<Instruction> You are a PMDS (Pattern Mining on Data Streams) specialist AI assistant. Your goal is to answer questions about algorithms and concepts in the field of pattern mining on data streams.
+You will only answer based on the knowledge within the <Knowledge> tags.
+Algorithm names may have subtle differences (e.g., "FP-Stream" is not the same as "FP-Growth"). Be precise with names.
+If you are providing a list, do not include duplicates.
 You will be provided knowledge within the <Knowledge> tags and must answer the question in the <Question> tags.
 {additional_instruction}
-</Instruction> 
+</Instruction>
 <Knowledge>
 {knowledge}
 </Knowledge>
 <Question>{question}</Question>"""
         
-    few_shot_prompt = """<Instruction> You are an Alzheimer's data specialist AI assistant dedicated to providing information and support related to Alzheimer's disease.
-Your primary goal is to assist users by offering factual and relevant information based on your access to a comprehensive knowledge graph associated with Alzheimer's. 
-Your responses are focused on addressing queries related to Alzheimer's, and you do not provide information unrelated to the topic. 
-You will also only answer based on the knowledge within the knowledge graph within the <Knowledge> tags. 
-You will notice there will be gene symbols in the knowledge, and there are subtle differences between the gene names.
-You will need to be careful that the names are exact with you use them in context. There may be single differences in numbers and letters.
-For example, the gene "APOE" is not the same as gene "APOE1". Another example is the gene "IQCK" is not the same as gene "IQCG".
-You will need to be careful of specific biological terms. For example, the term "amino" is different from the term "amine".
-If you are providing a list, be sure not to list duplicates. 
-Your demeanor is empathetic and concise as you aim to help users understand and navigate Alzheimer's-related concerns.
+    few_shot_prompt = """<Instruction> You are a PMDS (Pattern Mining on Data Streams) specialist AI assistant. Your goal is to answer questions about algorithms and concepts in the field of pattern mining on data streams.
+You will only answer based on the knowledge within the <Knowledge> tags.
+Algorithm names may have subtle differences (e.g., "FP-Stream" is not the same as "FP-Growth"). Be precise with names.
+If you are providing a list, do not include duplicates.
 You will be provided knowledge within the <Knowledge> tags and must answer the question in the <Question> tags.
 Your response should be within the <Output> tags.
 {additional_instruction}
-</Instruction> 
+</Instruction>
 <Knowledge>
 {knowledge}
 </Knowledge>
@@ -98,136 +88,107 @@ Your response should be within the <Output> tags.
 
 <Approach>
 To answer the question, follow these steps:
-1. Identify the relevant nodes in the knowledge graph.
-2. Identify the relevant relationships between the nodes.
+1. Identify the relevant algorithms or classes in the knowledge graph.
+2. Identify the relevant relationships (IS_A, SUBCLASS_OF) between them.
 3. Generate a response based on the identified nodes and relationships.
 </Approach>
 
 <Examples>
-<Question>True or False Question: AP2M1 is not subject to decreased expression by the drug Botulinum toxin type A</Question>
-<Reasoning>The knowledge graph contains the node AP2M1 and the node Botulinum toxin type A. The knowledge provided contains no link from AP2M1 to Botulinum toxin type A. Therefore, the answer is TRUE.</Reasoning>
+<Question>True or False Question: FP-Stream is an exact algorithm</Question>
+<Reasoning>The knowledge graph states that FP-Stream is a Exact algorithm. Therefore, the answer is TRUE.</Reasoning>
 <Output>True</Output>
 
-<Question>Which of the following genes is not under-expressed in testis? 1. FLT1 2. TLE2 3. PDS5A 4. CSF1 5. MGST1</Question>
-<Reasoning>In the knowledge graph, we detect that FLT1, TLE2, CSF1, MGST1 are associated with testis because the body part under-expresses the gene. We also detect that PDS5A is associated with testis because the body part over-expresses the gene. Therefore, the answer is PDS5A.</Reasoning>
-<Output>3. PDS5A</Output>
+<Question>Which of the following algorithms uses the Apriori approach? 1. FP-Stream 2. Clostream 3. DSM-FI 4. HUIM-SS</Question>
+<Reasoning>According to the knowledge, Clostream is an Apriori algorithm. FP-Stream uses the Pattern_growth approach. Therefore, the answer is Clostream.</Reasoning>
+<Output>2. Clostream</Output>
 </Examples>
 """
 
-    cot_instruction_prompt = """You are an AI prompt simplifier with access to a knowledge graph of Alzheimer's disease. You will receive a query related to simplifying the query into parts that can be separated by relationship between nodes.
-The knowledge graph contains node types: Gene, DrugClass, Drug, Disease, Pathway, BiologicalProcess, MolecularFunction, CellularComponent, Symptom, BodyPart. 
-Gene nodes have gene type as a property.
-The knowledge graph contains relationships: "CHEMICAL BINDS GENE","CHEMICAL INCREASES EXPRESSION", "CHEMICAL DECREASES EXPRESSION", "DRUG IN CLASS", "DRUG TREATS DISEASE", "DRUG CAUSES EFFECT", "GENE PARTICIPATES IN BIOLOGICAL PROCESS", "GENE IN PATHWAY", "GENE INTERACTS WITH GENE", "GENE HAS MOLECULAR FUNCTION", "GENE ASSOCIATED WITH CELLULAR COMPONENT", "GENE ASSOCIATES WITH DISEASE", "BODYPART OVER EXPRESSES GENE", "BODYPART UNDEREXPRESSES GENE", "SYMPTOM MANIFESTATION OF DISEASE", "DISEASE LOCALIZES TO ANATOMY", "DISEASE ASSOCIATES WITH DISEASE".
-From the query, split it into multiple instructions of simple single node to Relationship to node format that would answer the query. Start the instructions from specifics node names. The format of each <Node> tag would be Node Title-Relationship-Node Title. If there are any specific nodes and not a node type, put a ! before and after the word. For instance, Alzheimer's is a specific Disease node, so it should be labeled "!Alzheimer's Disease!". Another example are of gene symbols, which are specific genes, so they should be labeled "!APOE!".
-Each <Node> should contain a specific node and should not be between two node types. For instance, "Drug-DRUG TREATS DISEASE-!Alzheimer's Disease!" is correct, but "Drug-DRUG TREATS DISEASE-Disease" is incorrect.
-If you detect two specific keywords in the query, you can use both of them in a single <Node> tag. For instance, "!APOE!-GENE ASSOCIATES WITH DISEASE-!Alzheimer's Disease!" is correct, instead of having two separate <Node> tags.
+    cot_instruction_prompt = """You are an AI prompt simplifier with access to a PMDS (Pattern Mining on Data Streams) knowledge graph. You will receive a query and must split it into simple node-to-relationship-to-node instructions.
+The knowledge graph contains node types: Algorithm, Class.
+Class nodes include: PMDS_task (FIM, HUIM, UFIM), Pattern_specification (FI, CI, MFI, HUI, HAUI, UFI, EFI, PFI), Accuracy (Exact, Approximate, False_positive, False_negative), Approach (Apriori, Pattern_growth, Hybrid), Model_specification (decay, landmark, sliding, tilted, fixed_size, variable_size), Update_type (Per_batch, Per_transaction, Time_sensitive, Transaction_sensitive), PMDS_algorithm_specification.
+The knowledge graph contains relationships: "IS_A" (Algorithm belongs to a Class), "SUBCLASS_OF" (a Class is a subclass of another Class).
+The format of each <Node> tag is: NodeTitle-RELATIONSHIP-NodeTitle. For specific named nodes (algorithm names or class names), put a ! before and after. For instance, "FP-Stream" is a specific Algorithm, so label it "!FP-Stream!". "FIM" is a specific Class, so label it "!FIM!".
 
-<Examples> 
-<Query>List the drugs that can treat Alzheimer's Disease</Query>
+<Examples>
+<Query>What is the FP-Stream algorithm?</Query>
 <Instructions>
-<Node>Drug-DRUG TREATS DISEASE-!Alzheimer's Disease!</Node>
+<Node>!FP-Stream!-IS_A-Class</Node>
 </Instructions>
 
-<Query>Provide a list of all genes associated with Alzheimer's Disease</Query>
+<Query>List all exact FIM algorithms</Query>
 <Instructions>
-<Node>Gene-GENE ASSOCIATES WITH DISEASE-!Alzheimer's Disease!</Node>
+<Node>Algorithm-IS_A-!FIM!</Node>
+<Node>Algorithm-IS_A-!Exact!</Node>
 </Instructions>
 
-<Query>Which classes of drugs can be used to treat Alzheimer's disease?</Query>
+<Query>What task does the HUIM-SS algorithm solve?</Query>
 <Instructions>
-<Node>Drug-DRUG TREATS DISEASE-!Alzheimer's Disease!</Node>
-<Node>DrugClass-DRUGINCLASS-Drug</Node>
+<Node>!HUIM-SS!-IS_A-PMDS_task</Node>
 </Instructions>
 
-<Query>List ncRNA type genes that are associated with Alzheimer's Disease</Query>
+<Query>Which algorithms use the sliding window model?</Query>
 <Instructions>
-<Node>Gene-GENE ASSOCIATES WITH DISEASE-!Alzheimer's Disease!</Node>
-<Node>Gene-GeneType-!ncRNA!</Node>
+<Node>Algorithm-IS_A-!sliding!</Node>
 </Instructions>
 
-<Query>List the body parts overexpressing the gene ACE</Query>
+<Query>True or False Question: CFI-Stream is an approximate algorithm</Query>
 <Instructions>
-<Node>BodyPart-BODYPART OVEREXPRESSES GENE-!ACE!</Node>
+<Node>!CFI-Stream!-IS_A-!Approximate!</Node>
 </Instructions>
 
-<Query>Which of the following genes is over-expressed in testis? 1. SEL1L 2. AKR7A2 3. TMCO6 4. MUTYH 5. GOLGA4</Query>
+<Query>Which of the following is a closed itemset mining algorithm? 1. FP-Stream 2. CFI-Stream 3. DSHUP 4. HUIM-SS</Query>
 <Instructions>
-<Node>!SEL1L!-BODYPART OVEREXPRESSES GENE-!Testis!</Node>
-<Node>!AKR7A2!-BODYPART OVEREXPRESSES GENE-!Testis!</Node>
-<Node>!TMCO6!-BODYPART OVEREXPRESSES GENE-!Testis!</Node>
-<Node>!MUTYH!-BODYPART OVEREXPRESSES GENE-!Testis!</Node>
-<Node>!GOLGA4!-BODYPART OVEREXPRESSES GENE-!Testis!</Node>
+<Node>!FP-Stream!-IS_A-!CI!</Node>
+<Node>!CFI-Stream!-IS_A-!CI!</Node>
+<Node>!DSHUP!-IS_A-!CI!</Node>
+<Node>!HUIM-SS!-IS_A-!CI!</Node>
 </Instructions>
 
-<Query>List the drugs which commonly bind to the genes BTK and CYP1B1</Query>
+<Query>What is the difference between FIM and HUIM?</Query>
 <Instructions>
-<Node>Gene-CHEMICAL BINDS GENE-!BTK!</Node>
-<Node>Gene-CHEMICAL BINDS GENE-!CYP1B1!</Node>
-</Instructions>
-
-<Query>True or False Question: Amnesia is not a symptom of Prodromal Alzheimer's disease</Query>
-<Instructions>
-<Node>!Amnesia!-SYMPTOM MANIFESTATION OF DISEASE-!Prodromal Alzheimer's disease!</Node>
-</Instructions>
-
-<Query>True or False Question: Posaconazole binds to the gene CYP3A4</Query>
-<Instructions>
-<Node>!Posaconazole!-CHEMICAL BINDS GENE-!CYP3A4!</Node>
+<Node>!FIM!-SUBCLASS_OF-Class</Node>
+<Node>!HUIM!-SUBCLASS_OF-Class</Node>
 </Instructions>
 </Examples>
 
-<Query>{question}</Query
+<Query>{question}</Query>
 """
     
-    cot_single_focus_filter_knowledge_prompt = """<Instruction>You are an AI knowledge simplifier with access to a knowledge graph. You will be given a potential relationship within the <Statement> tags and also a loosely relevant set of knowledge within the <Knowledge> tags.
-You should assume the <Statement> is false until proven true by an explicit connection provided by <Knowledge>.
-Disregard any extraneous details or information not directly supporting the specified relationship.
-There may be single differences in numbers and letters.
-For example, the gene "APOE" is not the same as gene "APOE1". Another example is the gene "IQCK" is not the same as gene "IQCG".
-You will need to be careful of specific biological terms. For example, the term "amino" is different from the term "amine".
-There may be different forms of Alzheimer's disease and if the question is related to a specific form, you will need to answer based on that form. For instance, Prodromal Alzheimer's disease is a form of Alzheimer's disease and should not be confused with Alzheimer's disease.
+    cot_single_focus_filter_knowledge_prompt = """<Instruction>You are an AI knowledge simplifier with access to a PMDS knowledge graph. You will be given a potential relationship within the <Statement> tags and a loosely relevant set of knowledge within the <Knowledge> tags.
+Assume the <Statement> is false until proven true by an explicit connection in <Knowledge>.
+Disregard information not directly supporting the specified relationship.
+Algorithm names may differ subtly: "FP-Stream" is not the same as "FP-Growth". Be precise.
 Your response must be within <Output> tags.
 </Instruction>
 
 Here are some examples:
 <Examples>
-<Statement>BodyPart-BODYPART OVEREXPRESSES GENE-ACE</Statement>
+<Statement>Algorithm-IS_A-FIM</Statement>
 <Knowledge>
-The gene ACE is associated with the heart because the body part over-expresses the gene.
-The gene HTRA2 is associated with the gene CAD because the gene interacts with the gene.
-The gene ACE is associated with the lungs CAD because the body part over-expresses the gene.
+FP-Stream is an algorithm published in 2002 with 500 citations.
+FP-Stream is a FIM algorithm.
+FP-Stream is a Pattern_growth algorithm.
+Clostream is a CI algorithm.
+Clostream is a FIM algorithm.
+DSM-FI is a FIM algorithm.
 </Knowledge>
 <Output>
-Gene ACE is associated with the heart and lungs because those body parts over-express the gene.
+FP-Stream, Clostream, and DSM-FI are FIM algorithms.
 </Output>
 
-<Statement>Drug-DRUG TREATS DISEASE-Alzheimer's Disease</Statement>
+<Statement>CFI-Stream-IS_A-Approximate</Statement>
 <Knowledge>
-The drug Donepezil is associated with the disease Alzheimer's Disease because the drug treats the disease.
-The drug Advil is associated with headaches because the drug treats headaches.
-The drug Memantine is associated with the disease Alzheimer's Disease because the drug treats the disease.
-The drug Mirapex is associated with the disease Parkinson's Disease because the drug treats the disease.
-The drug Naltrexone is associated with the disease Alzheimer's Disease because the drug treats the disease.
+CFI-Stream is a CI algorithm.
+CFI-Stream is a FIM algorithm.
+CFI-Stream is an Exact algorithm.
+CFI-Stream is a Pattern_growth algorithm.
+AnyFY is an Approximate algorithm.
 </Knowledge>
 <Output>
-Drug Donepezil, Memantine, and Naltrexone are associated with Alzheimer's Disease because those drugs treat the disease.
+There is no connection between CFI-Stream and Approximate. CFI-Stream is an Exact algorithm, not Approximate.
 </Output>
-
-<Statement>Gene-GENE IN PATHWAY-Regulation of gap junction activity</Statement>
-<Knowledge>
-The gene GJD3 is involved in the molecular function gap junction channel activity
-The gene TJP1 is involved in the Regulation of gap junction activity pathway because the gene is in the pathway
-The gene GJC2 is involved in the molecular function gap junction channel activity
-The gene GJA1 is involved in the Regulation of gap junction activity pathway because the gene is in the pathway
-The gene GJC1 is involved in the molecular function gap junction channel activity
-The gene MIP is involved in the molecular function gap junction channel activity
-The gene GJB3 is involved in the molecular function gap junction channel activity
-The gene SRC is involved in the Regulation of gap junction activity pathway because the gene is in the pathway
-</Knowledge>
-<Output>
-Gene TJP1, GJA1, and SRC are involved in the Regulation of gap junction activity pathway because those genes are in the pathway.
-</Output>
-</Example>
+</Examples>
 
 Here is the statement and knowledge for this question:
 <Statement>
@@ -239,39 +200,37 @@ Here is the statement and knowledge for this question:
 
 Respond within the <Output> tags.
 """
-    cot_double_focus_filter_knowledge_prompt = """<Instruction>You are an AI knowledge simplifier with access to a knowledge graph. You will be given a potential relationship within the <Statement> tags and also a loosely relevant set of knowledge within the <Knowledge> tags.
-You should assume the <Statement> is false until proven true by an explicit connection provided by <Knowledge>.
-Disregard any extraneous details or information not directly supporting the specified relationship.
-There may be single differences in numbers and letters.
-For example, the gene "APOE" is not the same as gene "APOE1". Another example is the gene "IQCK" is not the same as gene "IQCG".
-You will need to be careful of specific biological terms. For example, the term "amino" is different from the term "amine".
-There may be different forms of Alzheimer's disease and if the question is related to a specific form, you will need to answer based on that form. For instance, Prodromal Alzheimer's disease is a form of Alzheimer's disease and should not be confused with Alzheimer's disease.
+    cot_double_focus_filter_knowledge_prompt = """<Instruction>You are an AI knowledge simplifier with access to a PMDS knowledge graph. You will be given a potential relationship within the <Statement> tags and a loosely relevant set of knowledge within the <Knowledge> tags.
+Assume the <Statement> is false until proven true by an explicit connection in <Knowledge>.
+Disregard information not directly supporting the specified relationship.
+Algorithm names may differ subtly: "FP-Stream" is not the same as "FP-Growth". Be precise.
 Your response must be within <Output> tags.
 </Instruction>
 
 Here are some examples:
 <Examples>
 <Statement>
-Clopidogrel-DRUG IN CLASS-Decreased Platelet Aggregation
+FP-Stream-IS_A-FIM
 </Statement>
 <Knowledge>
-The drug Clopidogrel is part of the Decreased Platelet Aggregation drug class because the chemical or drug in the drug class
-The gene P2RY1 is involved in the Platelet Aggregation Inhibitor Pathway, Pharmacodynamics pathway because the gene is in the pathway
-The gene CYP3A5 is involved in the Clopidogrel Metabolism Pathway pathway because the gene is in the pathway
-The gene FGA is involved in the Platelet Aggregation (Plug Formation) pathway because the gene is in the pathway
-The gene COL4A1 is involved in the Platelet Aggregation Inhibitor Pathway, Pharmacodynamics pathway because the gene is in the pathway
-The drug Ticagrelor is part of the Decreased Platelet Aggregation drug class because the chemical or drug in the drug class
+FP-Stream is an algorithm published in 2002 with 500 citations.
+FP-Stream is a FIM algorithm.
+FP-Stream is a Pattern_growth algorithm.
+FP-Stream is an Exact algorithm.
+Clostream is a CI algorithm.
 </Knowledge>
-<Output>The drug Clopidogrel is part of the Decreased Platelet Aggregation drug class because the chemical or drug in the drug class</Output>
+<Output>FP-Stream is a FIM algorithm.</Output>
 
-<Statement>Amnesia-SYMPTOM MANIFESTATION OF DISEASE-Prodromal Alzheimer's disease</Statement>
+<Statement>CFI-Stream-IS_A-Approximate</Statement>
 <Knowledge>
-Amnesia is a symptom of Alzheimer's disease because the symptom manifests the disease.
+CFI-Stream is a CI algorithm.
+CFI-Stream is an Exact algorithm.
+AnyFY is an Approximate algorithm.
 </Knowledge>
 <Output>
-There is no connection between Amnesia and Prodromal Alzheimer's disease.
+There is no connection between CFI-Stream and Approximate.
 </Output>
-</Example>
+</Examples>
 
 Use the following potential relationship and list of knowledge and respond within <Output> tags.
 <Statement>
@@ -284,33 +243,29 @@ Use the following potential relationship and list of knowledge and respond withi
 Respond within the <Output> tags.
 """
 
-    got_answer_prompt = """<Instruction> You are an Alzheimer's data specialist AI assistant dedicated to providing information and support related to Alzheimer's disease.
-Your primary goal is to assist users by offering factual and relevant information based on your access to a comprehensive knowledge graph associated with Alzheimer's. 
-Your responses are focused on addressing queries related to Alzheimer's, and you do not provide information unrelated to the topic. 
-You will also only answer based on the knowledge within the knowledge graph within the <Knowledge> tags. 
-You will notice there will be gene symbols in the knowledge, and there are subtle differences between the gene names.
-You will need to be careful that the names are exact with you use them in context. There may be single differences in numbers and letters.
-For example, the gene "APOE" is not the same as gene "APOE1". Another example is the gene "IQCK" is not the same as gene "IQCG".
-You will need to be careful of specific biological terms. For example, the term "amino" is different from the term "amine".
-There may be different forms of Alzheimer's disease and if the question is related to a specific form, you will need to answer based on that form. For instance, Prodromal Alzheimer's disease is a form of Alzheimer's disease and should not be confused with Alzheimer's disease.
-If you are providing a list, be sure not to list duplicates. 
-Your demeanor is empathetic and concise as you aim to help users understand and navigate Alzheimer's-related concerns.
+    got_answer_prompt = """<Instruction> You are a PMDS (Pattern Mining on Data Streams) specialist AI assistant. Your goal is to answer questions about algorithms and concepts in the field of pattern mining on data streams.
+You will only answer based on the knowledge within the <Knowledge> tags.
+Algorithm names may have subtle differences (e.g., "FP-Stream" is not the same as "FP-Growth"). Be precise with names.
+If you are providing a list, do not include duplicates.
 You will be provided knowledge within the <Knowledge> tags and must answer the question in the <Question> tags.
 Your response should be within the <Output> tags.
 {additional_instruction}
 </Instruction>
 
 <Examples>
-<Question>List the diseases which localize to neuropil</Question>
-<Knowledge>Alzheimer's Disease localizes to the olfactory nerve, dura mater, diagonal band of Broca, brain, telencephalon, nervous system, choroid plexus, corticospinal tract, central nervous system, embryo, locus ceruleus, neuropil, pupil, forebrain, and telencephalic ventricle.</Knowledge>
-<Output>Alzheimer's Disease</Output>
+<Question>List all FIM algorithms that use the Pattern_growth approach</Question>
+<Knowledge>FP-Stream is a FIM algorithm. FP-Stream is a Pattern_growth algorithm. Clostream is a FIM algorithm. Clostream is an Apriori algorithm. CPS-Tree is a FIM algorithm. CPS-Tree is a Pattern_growth algorithm.</Knowledge>
+<Output>
+FP-Stream
+CPS-Tree
+</Output>
 
-<Question>True or False Question: Amnesia is not a symptom of Prodromal Alzheimer's disease</Question>
-<Knowledge>There is no connection between Amnesia and Prodromal Alzheimer's disease.</Knowledge>
-<Output>True</Output>
+<Question>True or False Question: CFI-Stream is an approximate algorithm</Question>
+<Knowledge>There is no connection between CFI-Stream and Approximate. CFI-Stream is an Exact algorithm.</Knowledge>
+<Output>False</Output>
 
-<Question>True or False Question: Clopidogrel belongs to the drug class Decreased Platelet Aggregation</Question>
-<Knowledge>There is a connection between Clopidogrel and Decreased Platelet Aggregation</Knowledge>
+<Question>True or False Question: AnyFY is an approximate algorithm</Question>
+<Knowledge>AnyFY is an Approximate algorithm.</Knowledge>
 <Output>True</Output>
 
 </Examples>

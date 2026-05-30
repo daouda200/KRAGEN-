@@ -14,7 +14,7 @@
   "weaviate": {
     "api_key": "hashkey1",
     "url": "http://0.0.0.0:8080",
-    "db": "AlzKB",
+    "db": "PMDS",
     "limit": 200
   },
   "chatgpt": {

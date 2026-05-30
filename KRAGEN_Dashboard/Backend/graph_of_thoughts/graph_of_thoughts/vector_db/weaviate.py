@@ -36,14 +36,13 @@ class WeaviateClient:
 
         
     def get_client(self):
-        auth_config = weaviate.AuthApiKey(api_key=self.api_key)
         global weaviate_client
         if weaviate_client is None:
             weaviate_client = weaviate.Client(
-                url=self.url,
-                auth_client_secret=auth_config
+                url=self.url
             )
         return weaviate_client
+
     
     def query_bm25(self, properties=["knowledge"], query_string="test", additional="score", limit=3):
         return ((self.client.query
@@ -102,7 +101,7 @@ class WeaviateClient:
             .with_meta_count()
             .do()))
         
-    
+    '''    
     def get_knowledge(self,embedded_question, max_tokens=4000, max_distance = 0.3, min_score = 0.001, keyword_filter=''):
         if keyword_filter != '':
             knowledge_array = self.query_with_hybrid(near_vector=embedded_question, near_text=keyword_filter, additional=["score"])
@@ -136,7 +135,58 @@ class WeaviateClient:
                 distances.append(float(knowledge['_additional']["score"]))
             
         return in_context, distances
-    
+    '''   
+    def get_knowledge(self, embedded_question, max_tokens=4000, max_distance=0.3, min_score=0.001, keyword_filter=''):
+        try:
+            if keyword_filter and keyword_filter.strip():
+                knowledge_array = self.query_with_hybrid(
+                    near_vector=embedded_question,
+                    near_text=keyword_filter,
+                    additional=["score"]
+                )
+            else:
+                knowledge_array = self.query_near_vector(
+                    near_vector=embedded_question,
+                    additional=["distance"],
+                    limit=self.limit
+                )
+
+            knowledge_array = knowledge_array["data"]["Get"][self.db]
+
+            in_context = []
+            distances = []
+            cur_tokens = 0
+
+            for knowledge in knowledge_array:
+                if keyword_filter and keyword_filter.lower() not in knowledge["knowledge"].lower():
+                    continue
+
+                if keyword_filter == '':
+                    if knowledge['_additional']["distance"] > max_distance:
+                        break
+                else:
+                    if float(knowledge['_additional']["score"]) < min_score:
+                        break
+
+                cur_tokens += len(knowledge["knowledge"].split(" "))
+                if cur_tokens > max_tokens:
+                    break
+
+                in_context.append(knowledge["knowledge"])
+
+                if keyword_filter == '':
+                    distances.append(knowledge['_additional']["distance"])
+                else:
+                    distances.append(float(knowledge['_additional']["score"]))
+
+            return in_context, distances
+
+        except Exception as e:
+            print(f"[WEAVIATE ERROR] Exception in get_knowledge: {e}")
+            import traceback
+            traceback.print_exc()
+            return [], []
+
 
     
 def get_answer(question,knowledge_array,temperature = 0, model = "gpt-35-turbo-16k"):

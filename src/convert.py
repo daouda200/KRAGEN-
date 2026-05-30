@@ -6,6 +6,50 @@ import ast
 
 import dask.dataframe as dd
 
+_CLASS_DESCRIPTIONS = {
+    "FIM": "FIM (Frequent Itemset Mining) is a PMDS task that finds all itemsets appearing at least as often as a minimum support threshold in a data stream.",
+    "HUIM": "HUIM (High-Utility Itemset Mining) is a PMDS task that mines itemsets with high utility (e.g., profit) from a data stream, not just frequency.",
+    "UFIM": "UFIM (Uncertain Frequent Itemset Mining) is a PMDS task that mines frequent itemsets from uncertain or probabilistic data streams.",
+    "FI": "FI (Frequent Itemset) is a pattern specification for itemsets that appear with a frequency above the minimum support threshold.",
+    "CI": "CI (Closed Itemset) is a frequent itemset with no proper superset having the same support, providing a lossless compact representation.",
+    "MFI": "MFI (Maximal Frequent Itemset) is a frequent itemset with no frequent proper superset, used for compact representation.",
+    "HUI": "HUI (High-Utility Itemset) is an itemset whose total utility (e.g., revenue) exceeds a minimum utility threshold.",
+    "HAUI": "HAUI (High Average-Utility Itemset) is an itemset whose average utility per item exceeds a minimum threshold.",
+    "UFI": "UFI (Uncertain Frequent Itemset) is a frequent itemset mined from uncertain data where items have existential probabilities.",
+    "EFI": "EFI (Expected Frequent Itemset) is an uncertain frequent itemset based on expected support over probabilistic data.",
+    "PFI": "PFI (Probabilistic Frequent Itemset) is an uncertain frequent itemset satisfying a probabilistic frequency constraint.",
+    "Exact": "Exact algorithms produce complete, lossless results with no false positives or false negatives.",
+    "Approximate": "Approximate algorithms trade result completeness for speed or memory, potentially producing false positives or false negatives.",
+    "False_positive": "False_positive is a type of approximate result where the algorithm may return patterns that do not truly meet the threshold.",
+    "False_negative": "False_negative is a type of approximate result where the algorithm may miss patterns that truly meet the threshold.",
+    "Apriori": "The Apriori approach generates candidate itemsets level by level and prunes them using the anti-monotone property.",
+    "Pattern_growth": "The Pattern_growth approach grows patterns directly from a compressed tree structure (e.g., FP-tree) without candidate generation.",
+    "Hybrid": "The Hybrid approach combines elements of both Apriori and Pattern_growth strategies.",
+    "decay": "The decay window model assigns exponentially decreasing weights to older transactions, emphasizing recent data.",
+    "landmark": "The landmark window model processes all data from a fixed starting point (landmark) to the current transaction.",
+    "sliding": "The sliding window model maintains a fixed-size window of the most recent transactions.",
+    "fixed_size": "The fixed_size sliding window keeps a fixed number of the most recent transactions.",
+    "variable_size": "The variable_size sliding window adapts its size based on time or other criteria.",
+    "tilted": "The tilted time window model uses multiple granularities, keeping fine-grained recent data and coarser older data.",
+    "Per_batch": "Per_batch update processes transactions in groups (batches) rather than one by one.",
+    "Per_transaction": "Per_transaction update processes each incoming transaction individually.",
+    "Time_sensitive": "Time_sensitive is a per-batch update strategy that triggers processing based on elapsed time.",
+    "Transaction_sensitive": "Transaction_sensitive is a per-batch update strategy that triggers processing after a fixed number of transactions.",
+    "PMDS_algorithm_specification": "PMDS_algorithm_specification is the base class for all pattern mining on data streams algorithms.",
+    "PMDS_task": "PMDS_task represents the mining task performed by a PMDS algorithm (e.g., FIM, HUIM, UFIM).",
+    "Pattern_specification": "Pattern_specification defines the type of patterns mined (e.g., FI, CI, HUI).",
+    "Accuracy": "Accuracy describes whether an algorithm produces exact or approximate results.",
+    "Approach": "Approach describes the algorithmic strategy used (e.g., Apriori, Pattern_growth, Hybrid).",
+    "Model_specification": "Model_specification describes the data stream window model used (e.g., sliding, landmark, decay, tilted).",
+    "Update_type": "Update_type describes how the algorithm processes new transactions (per_batch or per_transaction).",
+    "Stream_specification": "Stream_specification describes properties of the data stream processed by the algorithm.",
+    "data_specification": "data_specification describes properties of the data items in the stream.",
+    "data_type": "data_type describes the type of data items in the stream (e.g., sequence data).",
+}
+
+def _class_description(class_name: str) -> str:
+    return _CLASS_DESCRIPTIONS.get(class_name, class_name + " is a concept in the PMDS ontology.")
+
 def mk_dir(directory):
     os.makedirs(directory, exist_ok=True)
 
@@ -111,6 +155,22 @@ def generate_unique_node_dataset(unique_nodes):
                 case "MolecularFunction":
                     continue
                 case "DrugClass":
+                    continue
+                case "Class":
+                    class_name = id["className"]
+                    query = "What is " + class_name + "?"
+                    statement = _class_description(class_name)
+                case "Algorithm":
+                    algo_name = id["commonName"]
+                    year = id.get("publicationYear", "unknown year")
+                    citations = id.get("numberOfCitation", "0")
+                    query = "What is the " + algo_name + " algorithm?"
+                    statement = (
+                        algo_name + " is a pattern mining on data streams (PMDS) algorithm"
+                        + " published in " + year
+                        + " with " + citations + " citations."
+                    )
+                case _:
                     continue
             dataset[index] = {"query":query,"statement":statement}
             index += 1
@@ -284,6 +344,66 @@ def generate_relationship_dataset(df):
                                 statement = "The gene " + target["geneSymbol"] + " is associated with the " + source["commonName"]
                                 # print(query,statement)
                         statement += convert_relation(relation)
+                        dataset2[index] = {"query":query,"statement":statement}
+                        index += 1
+                continue
+            case "Class":
+                for target_label in temp["target_label"].unique().compute():
+                    temp2 = temp[temp["target_label"]==target_label]
+                    temp2 = temp2.compute().reset_index(drop=True)
+                    for i in temp2.index:
+                        source = temp2.iloc[i]["source"]
+                        source = ast.literal_eval(source)
+                        target = temp2.iloc[i]["target"]
+                        target = ast.literal_eval(target)
+                        relation = temp2.iloc[i]["relationship_type"]
+                        src_name = source["className"]
+                        tgt_name = target["className"]
+                        match relation:
+                            case "SUBCLASS_OF":
+                                query = "What is " + src_name + " a subclass of?"
+                                statement = (
+                                    src_name + " is a subclass of " + tgt_name + ". "
+                                    + _class_description(src_name)
+                                )
+                            case "IS_A":
+                                query = "What type is " + src_name + "?"
+                                statement = (
+                                    src_name + " is a " + tgt_name + ". "
+                                    + _class_description(src_name)
+                                )
+                            case _:
+                                query = "What is the relationship between " + src_name + " and " + tgt_name + "?"
+                                statement = src_name + " " + relation + " " + tgt_name
+                        dataset2[index] = {"query":query,"statement":statement}
+                        index += 1
+                continue
+            case "Algorithm":
+                for target_label in temp["target_label"].unique().compute():
+                    temp2 = temp[temp["target_label"]==target_label]
+                    temp2 = temp2.compute().reset_index(drop=True)
+                    for i in temp2.index:
+                        source = temp2.iloc[i]["source"]
+                        source = ast.literal_eval(source)
+                        target = temp2.iloc[i]["target"]
+                        target = ast.literal_eval(target)
+                        relation = temp2.iloc[i]["relationship_type"]
+                        src_name = source["commonName"]
+                        tgt_name = target["className"]
+                        year = source.get("publicationYear", "unknown year")
+                        citations = source.get("numberOfCitation", "0")
+                        match relation:
+                            case "IS_A":
+                                query = "What type of algorithm is " + src_name + "?"
+                                statement = (
+                                    src_name + " is a " + tgt_name + " algorithm"
+                                    + ", published in " + year
+                                    + " with " + citations + " citations."
+                                    + " " + _class_description(tgt_name)
+                                )
+                            case _:
+                                query = "What is the relationship between " + src_name + " and " + tgt_name + "?"
+                                statement = src_name + " " + relation + " " + tgt_name
                         dataset2[index] = {"query":query,"statement":statement}
                         index += 1
                 continue

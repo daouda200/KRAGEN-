@@ -1,0 +1,9 @@
+nltk
+numpy
+pandas
+openai
+weaviate-client
+flask
+python-dotenv
+requests
+tqdm

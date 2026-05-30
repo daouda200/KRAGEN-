@@ -189,9 +189,20 @@ export default function ChatGPT({ experiment }) {
         // setDataset("");
         setGotLoaded("");
 
-        let thirdFromLastChatlogMessage = JSON.parse(
-          thirdFromLastChatlog.message
-        );
+        let thirdFromLastChatlogMessage;
+        try {
+          thirdFromLastChatlogMessage = JSON.parse(
+            thirdFromLastChatlog.message
+          );
+        } catch (err) {
+          console.error("Error parsing chatlog message:", err);
+          console.log("Raw message:", thirdFromLastChatlog.message);
+          // Handle non-JSON message gracefully
+          thirdFromLastChatlogMessage = {
+            question: thirdFromLastChatlog.message,
+            answer: ""
+          };
+        }
 
         // setGOTJSON(thirdFromLastChatlogMessage);
         setDataset(thirdFromLastChatlogMessage);

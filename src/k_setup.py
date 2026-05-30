@@ -139,4 +139,3 @@ def config_backend(service='chatgpt'):
         with open(config_file, 'w') as outfile:
             outfile.write(json_data)
             print(f'file: {config_file} configured.')
-

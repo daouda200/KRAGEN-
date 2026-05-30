@@ -7,7 +7,7 @@ import nltk
 from nltk.tokenize import word_tokenize
 from dotenv import load_dotenv
 # Download the necessary NLTK models (if not already downloaded)
-nltk.download('punkt')
+#nltk.download('punkt')
 
 # Specify the path to 'kragen.env' file instead of the default '.env' file
 dotenv_path = os.path.join(os.getcwd(), 'config', 'kragen.env')

@@ -135,203 +135,224 @@ def chatids():
 @bp.route('/got', methods=['POST'])
 @cross_origin()
 def got():
-    question = ""
-    answer = ""
-    question_type = ""
-    req_data = request.get_json()
-    question = req_data.get('chatInput')
-    print("Received question:", question)
-
-
-    def got_dynamic() -> operations.GraphOfOperations:
-        """
-        Generates the Graph of Operations for the IO method.
-
-        :return: Graph of Operations
-        :rtype: GraphOfOperations
-        """
-        operations_graph = operations.GraphOfOperations()
-
-        instruction_node = operations.Generate(1, 1)
-        operations_graph.append_operation(instruction_node)
-        
-        return operations_graph
-    # Retrieve the Graph of Operations
-    got_dynamic = got_dynamic()
-
-    config_file = "config.json"
-    # config_file = "config_v1.json"
-    # Configure the Language Model (Assumes config.json is in the current directory with OpenAI API key)
-    lm = language_models.ChatGPT(config_file, model_name="chatgpt")
-    vdb = WeaviateClient(config_file)
-
-    # Create the Controller
     try:
-        ctrl = controller.Controller(
-        lm, 
-        got_dynamic, 
-        ALZKBPrompter(vdb,lm), 
-        ALZKBParser(),
-        # The following dictionary is used to configure the initial thought state
-        {
-            "question": question,
-            "ground_truth" : answer,
-            "question_type": question_type,
-            "current": "",
-            "phase": 0,
-            # "method": "cot"
-            "method" : "got_dynamic"
-        }
-        )
-        # ctrl.logger.addHandler(logging.StreamHandler(sys.stdout))
-        # ctrl.logger.setLevel(logging.INFO)
+        question = ""
+        answer = ""
+        question_type = ""
+        req_data = request.get_json()
+        if req_data is None:
+            return jsonify({'error': 'Request body must be JSON'}), 400
+        question = req_data.get('chatInput')
+        if not question:
+            return jsonify({'error': 'Missing chatInput parameter'}), 400
+        print("Received question:", question)
 
-        # Run the Controller and generate the output graph
-        ctrl.run()
-    except Exception as e:
-        print("exception:",e)
-    # delete the controller to free up memory
 
-    # print(ctrl.graph.operations)
-    #clear up logger
-    ctrl.logger.handlers = []
-    ctrl.logger = None
+        def got_dynamic() -> operations.GraphOfOperations:
+            """
+            Generates the Graph of Operations for the IO method.
 
-    operations_graph = ctrl.graph.operations
-    del ctrl
-    
-        
-    output = []
-    # for operation in operations_log['MCQ_1hop.json']['Which of the following binds to the drug Leucovorin? 1. CAD 2. PDS5B 3. SEL1L 4. ABCC2 5. RMI1']:
-    # print(len(operations_graph))
-    index = 0
-    operation = operations_graph[0]
-    
-    #get length of operations_graph
-    while len(operation.successors) > 0:
-        index = index + 1
-        operation = operation.successors[0]
-        
-    # print(index)
-    operation_size = index
-    print("operation_size", operation_size)
-    index = 0
-    num_of_branches = int((operation_size-2)/2)
-    operation = operations_graph[0]
-    while len(operation.successors) > 0:
-        if index == 0:
-            x = 0
-            y = 40
-        elif index == operation_size-1:
-            x = 0
-            y = 10
-        elif index < operation_size-1:
-            #if num_of_branches is even
-            if num_of_branches % 2 == 0:
-                x_left = -10 - 20*(math.floor(num_of_branches/2)-1)
-            else:
-                x_left = -20*math.floor(num_of_branches/2)
-            x = x_left + (math.floor((index-1)/2))*20
-            if index % 2 == 0:
-                y = 20
-            else:
-                y = 30
+            :return: Graph of Operations
+            :rtype: GraphOfOperations
+            """
+            operations_graph = operations.GraphOfOperations()
+
+            instruction_node = operations.Generate(1, 1)
+            operations_graph.append_operation(instruction_node)
             
-        if operation.operation_type.name == "generate":
-            label = "Generate"
-            cluster = "2"
-        elif operation.operation_type.name == "selector":
-            label = "Selector"
-            cluster = "1"
-        operation_serialized = {
-            "key": "node_"+str(index),
-            "label": label,
-            "tag": label,
-            "URL": "",
-            "cluster": cluster,
-            "x": x,
-            "y": y,
-            "sizenode": 30,
-            "thoughts": [thought.state for thought in operation.get_thoughts()],
-        }
-        
-        # print(operation_serialized["thoughts"][0]["prompt"])
-        if index == operation_size-1:
-            answer = operation_serialized["thoughts"][0]["current"]
-        #join knowledge array into string
-        if "knowledge" in operation_serialized["thoughts"][0]:
-            operation_serialized["thoughts"][0]["knowledge"] = "\n".join(operation_serialized["thoughts"][0]["knowledge"])
-        operation_serialized["thoughts"][0]
-        output.append(operation_serialized)
-        index = index + 1
-        operation = operation.successors[0]
-        
-    #Question node
-    output.append({
-      "key": "node_-1",
-      "label": "Question",
-      "tag": "Question",
-      "URL": "",
-      "cluster": "0",
-      "x": 0,
-      "y": 50,
-      "sizenode": 30,
-      "thoughts": [
-        {
-          "question": question
-        }
-      ]
-    })
-    
-    #Answer node
-    output.append({
-        "key": "node_"+str(operation_size),
-        "label": "Answer",
-        "tag": "Answer",
-        "URL": "",
-        "cluster": "3",
-        "x": 0,
-        "y": 0,
-        "sizenode": 30,
-        "thoughts": [
+            return operations_graph
+        # Retrieve the Graph of Operations
+        got_dynamic = got_dynamic()
+
+        config_file = "config.json"
+        # config_file = "config_v1.json"
+        # Configure the Language Model (Assumes config.json is in the current directory with OpenAI API key)
+        lm = language_models.ChatGPT(config_file, model_name="chatgpt")
+        vdb = WeaviateClient(config_file)
+
+        # Create the Controller
+        ctrl = None
+        try:
+            ctrl = controller.Controller(
+            lm, 
+            got_dynamic, 
+            ALZKBPrompter(vdb,lm), 
+            ALZKBParser(),
+            # The following dictionary is used to configure the initial thought state
             {
-                "current": answer,
+                "question": question,
+                "ground_truth" : answer,
+                "question_type": question_type,
+                "current": "",
+                "phase": 0,
+                # "method": "cot"
+                "method" : "got_dynamic"
             }
-        ]
-    })
-    
-    edge_data = []
-    for i in range(num_of_branches):
-        edge_data.append(["node_0", "node_"+str(i*2+1)])
-        edge_data.append(["node_"+str(i*2+1), "node_"+str(i*2+2)])
-        edge_data.append(["node_"+str(i*2+2), "node_"+str(operation_size-1)])
-    # print(json.dumps(output, indent=4))
-    # print(json.dumps(edge_data, indent=4))
-    edge_data.append(["node_-1", "node_0"])
-    edge_data.append(["node_"+str(operation_size-1), "node_"+str(operation_size)])
-    
-    
-    
-    result = {
-        "question": question,
-        "answer": answer,
-        "edges": edge_data,
-        "clusters": [
-            { "key": "0", "color": "#00ffbc", "clusterLabel": "Question" },
-            { "key": "1", "color": "#ff004f", "clusterLabel": "Generate" },
-            { "key": "2", "color": "#23a6d5", "clusterLabel": "Selector" },
-            { "key": "3", "color": "#f9a11b", "clusterLabel": "Answer" }
-        ],
-        "tags": [
-            { "key": "Question", "image": "question.svg" },
-            { "key": "Generate", "image": "generator.svg" },
-            { "key": "Selector", "image": "selector.svg" },
-            { "key": "Answer", "image": "answer.svg" }
-        ],
-        "nodes": output
-    }
-    
-    return jsonify(result), 200
+            )
+            # ctrl.logger.addHandler(logging.StreamHandler(sys.stdout))
+            # ctrl.logger.setLevel(logging.INFO)
+
+            # Run the Controller and generate the output graph
+            ctrl.run()
+        except Exception as e:
+            print("Exception in controller:", str(e))
+            import traceback
+            traceback.print_exc()
+            return jsonify({'error': f'Failed to process question: {str(e)}'}), 500
+        
+        # delete the controller to free up memory
+        if ctrl is None:
+            return jsonify({'error': 'Controller failed to initialize'}), 500
+
+        # print(ctrl.graph.operations)
+        #clear up logger
+        try:
+            ctrl.logger.handlers = []
+            ctrl.logger = None
+        except:
+            pass
+
+        operations_graph = ctrl.graph.operations
+        del ctrl
+        
+            
+        output = []
+        # for operation in operations_log['MCQ_1hop.json']['Which of the following binds to the drug Leucovorin? 1. CAD 2. PDS5B 3. SEL1L 4. ABCC2 5. RMI1']:
+        # print(len(operations_graph))
+        index = 0
+        operation = operations_graph[0]
+        
+        #get length of operations_graph
+        while len(operation.successors) > 0:
+            index = index + 1
+            operation = operation.successors[0]
+            
+        # print(index)
+        operation_size = index
+        print("operation_size", operation_size)
+        index = 0
+        num_of_branches = int((operation_size-2)/2)
+        operation = operations_graph[0]
+        while len(operation.successors) > 0:
+            if index == 0:
+                x = 0
+                y = 40
+            elif index == operation_size-1:
+                x = 0
+                y = 10
+            elif index < operation_size-1:
+                #if num_of_branches is even
+                if num_of_branches % 2 == 0:
+                    x_left = -10 - 20*(math.floor(num_of_branches/2)-1)
+                else:
+                    x_left = -20*math.floor(num_of_branches/2)
+                x = x_left + (math.floor((index-1)/2))*20
+                if index % 2 == 0:
+                    y = 20
+                else:
+                    y = 30
+                
+            if operation.operation_type.name == "generate":
+                label = "Generate"
+                cluster = "2"
+            elif operation.operation_type.name == "selector":
+                label = "Selector"
+                cluster = "1"
+            operation_serialized = {
+                "key": "node_"+str(index),
+                "label": label,
+                "tag": label,
+                "URL": "",
+                "cluster": cluster,
+                "x": x,
+                "y": y,
+                "sizenode": 30,
+                "thoughts": [thought.state for thought in operation.get_thoughts()],
+            }
+            
+            # print(operation_serialized["thoughts"][0]["prompt"])
+            if index == operation_size-1:
+                answer = operation_serialized["thoughts"][0]["current"]
+            #join knowledge array into string
+            if "knowledge" in operation_serialized["thoughts"][0]:
+                operation_serialized["thoughts"][0]["knowledge"] = "\n".join(operation_serialized["thoughts"][0]["knowledge"])
+            operation_serialized["thoughts"][0]
+            output.append(operation_serialized)
+            index = index + 1
+            operation = operation.successors[0]
+            
+        #Question node
+        output.append({
+          "key": "node_-1",
+          "label": "Question",
+          "tag": "Question",
+          "URL": "",
+          "cluster": "0",
+          "x": 0,
+          "y": 50,
+          "sizenode": 30,
+          "thoughts": [
+            {
+              "question": question
+            }
+          ]
+        })
+        
+        #Answer node
+        output.append({
+            "key": "node_"+str(operation_size),
+            "label": "Answer",
+            "tag": "Answer",
+            "URL": "",
+            "cluster": "3",
+            "x": 0,
+            "y": 0,
+            "sizenode": 30,
+            "thoughts": [
+                {
+                    "current": answer,
+                }
+            ]
+        })
+        
+        edge_data = []
+        for i in range(num_of_branches):
+            edge_data.append(["node_0", "node_"+str(i*2+1)])
+            edge_data.append(["node_"+str(i*2+1), "node_"+str(i*2+2)])
+            edge_data.append(["node_"+str(i*2+2), "node_"+str(operation_size-1)])
+        # print(json.dumps(output, indent=4))
+        # print(json.dumps(edge_data, indent=4))
+        edge_data.append(["node_-1", "node_0"])
+        edge_data.append(["node_"+str(operation_size-1), "node_"+str(operation_size)])
+        
+        
+        
+        result = {
+            "question": question,
+            "answer": answer,
+            "edges": edge_data,
+            "clusters": [
+                { "key": "0", "color": "#00ffbc", "clusterLabel": "Question" },
+                { "key": "1", "color": "#ff004f", "clusterLabel": "Generate" },
+                { "key": "2", "color": "#23a6d5", "clusterLabel": "Selector" },
+                { "key": "3", "color": "#f9a11b", "clusterLabel": "Answer" }
+            ],
+            "tags": [
+                { "key": "Question", "image": "question.svg" },
+                { "key": "Generate", "image": "generator.svg" },
+                { "key": "Selector", "image": "selector.svg" },
+                { "key": "Answer", "image": "answer.svg" }
+            ],
+            "nodes": output
+        }
+        
+        return jsonify(result), 200
+        
+    except Exception as e:
+        print("Exception in /got endpoint:", str(e))
+        import traceback
+        traceback.print_exc()
+        return jsonify({'error': f'Failed to process question: {str(e)}'}), 500
 
 # receive chatInput from frontend
 @bp.route('/userchatinput', methods=['POST'])
